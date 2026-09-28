@@ -136,6 +136,7 @@ export interface InfrastructureRequest {
   title: string;
   requestingDepartment: DepartmentCode;
   requestingDepartmentName: string;
+  requestorId?: string;
   requestorName: string;
   requestorDesignation: string;
   contactEmail: string;
@@ -161,6 +162,7 @@ export interface InfrastructureRequest {
   reviewedBy?: string;
   reviewedAt?: string;
   reviewNotes?: string;
+  rejectionReason?: string;
   convertedProjectId?: string;
   createdAt: string;
   updatedAt: string;
@@ -178,6 +180,8 @@ export type BlockerStatus = 'BLOCKING' | 'NON_BLOCKING';
 
 export interface Dependency {
   id: string;
+  code?: string;
+  approvalId?: string;
   projectId: string;
   projectName?: string;
   title: string;
@@ -229,6 +233,10 @@ export interface Approval {
   decisionDate?: string;
   decisionNotes?: string;
   conditions?: string;
+  reviewedDate?: string;
+  reviewedBy?: string;
+  conditionNotes?: string;
+  comments?: string;
   documents: { id: string; name: string; url: string }[];
   requiredStage: LifecycleStageKey;
   isBlocking: boolean;
@@ -240,18 +248,28 @@ export type TenderApplicationStatus = 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | '
 
 export interface TenderApplication {
   id: string;
+  code?: string;
   tenderId: string;
-  tenderTitle: string;
+  tenderCode?: string;
+  tenderTitle?: string;
   contractorId: string;
   contractorName: string;
-  contractorRegistrationNo: string;
-  contactPerson: string;
-  contactEmail: string;
-  contactPhone: string;
+  contractorRegistrationNo?: string;
+  contactPerson?: string;
+  contactEmail?: string;
+  contactPhone?: string;
   commercialBidInr: number;
-  technicalEligibilityCompliant: boolean;
-  proposedTimelineMonths: number;
-  documents: { id: string; name: string; type: string }[];
+  bidAmountInr?: number;
+  technicalEligibilityCompliant?: boolean;
+  proposedTimelineMonths?: number;
+  completionTimeMonths?: number;
+  experienceYears?: number;
+  proposalSummary?: string;
+  complianceDeclared?: boolean;
+  technicalScore?: number;
+  financialScore?: number;
+  compositeScore?: number;
+  documents: any[];
   status: TenderApplicationStatus;
   submittedAt: string;
   evaluatedAt?: string;
@@ -293,8 +311,11 @@ export type NotificationType =
   | 'APPROVAL_REQUIRED'
   | 'APPROVAL_GRANTED'
   | 'APPROVAL_REJECTED'
+  | 'APPROVAL_DECIDED'
   | 'TENDER_PUBLISHED'
   | 'BID_SUBMITTED'
+  | 'TENDER_BID_RECEIVED'
+  | 'TENDER_AWARDED'
   | 'INSPECTION_DUE'
   | 'WORK_ORDER_ASSIGNED'
   | 'WORK_ORDER_VERIFIED'
@@ -404,6 +425,17 @@ export interface Asset {
   attributes: AssetSpecificAttributes;
   documents: { id: string; name: string; url: string; category: string }[];
   projectId?: string;
+  department?: DepartmentCode;
+  departmentName?: string;
+  healthScore?: number;
+  riskLevel?: RiskLevel;
+  lastInspectedDate?: string;
+  nextInspectionDueDate?: string;
+  estimatedValueInr?: number;
+  openIssuesCount?: number;
+  pendingWorkOrdersCount?: number;
+  primaryPhoto?: string;
+  metadata?: any;
   createdAt: string;
   updatedAt: string;
 }
@@ -434,6 +466,7 @@ export interface Project {
   spentBudgetInr: number;
   startDate: string;
   targetCompletionDate: string;
+  actualCompletionDate?: string;
   description: string;
   riskLevel: RiskLevel;
   riskScore: number;
@@ -457,55 +490,69 @@ export interface Inspection {
   assetId: string;
   assetCode: string;
   assetName: string;
-  assetType: AssetType;
+  assetType?: AssetType;
   projectId?: string;
   inspectorId: string;
   inspectorName: string;
+  inspectorRole?: string;
   scheduledDate: string;
   inspectionDate?: string;
+  conductedDate?: string;
   completedDate?: string;
-  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE';
-  overallCondition: ConditionRating;
+  type?: any;
+  status: any;
+  overallCondition?: ConditionRating;
   conditionRating?: ConditionRating;
-  checklist: { item: string; checked: boolean; notes?: string }[];
-  findings: InspectionFinding[];
-  evidencePhotos: { id: string; url: string; caption: string; timestamp: string }[];
-  generalNotes: string;
+  structuralIntegrityScore?: number;
+  checklist?: { item: string; checked: boolean; notes?: string }[];
+  findings?: InspectionFinding[];
+  defectsIdentified?: any[];
+  correctiveActionsRequired?: string;
+  followUpRequired?: boolean;
+  evidencePhotos?: { id: string; url: string; caption: string; timestamp: string }[];
+  photos?: any[];
+  generalNotes?: string;
   notes?: string;
   recommendedAction?: string;
-  followUpMaintenanceNeeded: boolean;
+  followUpMaintenanceNeeded?: boolean;
   maintenancePriority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   generatedWorkOrderId?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
-export type WorkOrderStatus = 'DRAFT' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'VERIFIED' | 'CANCELLED';
-export type WorkOrderPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type WorkOrderStatus = 'DRAFT' | 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'VERIFIED' | 'CANCELLED';
+export type WorkOrderPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'EMERGENCY';
 
 export interface WorkOrder {
   id: string;
   code: string; // e.g. WO-2026-089
   title: string;
+  description?: string;
   assetId: string;
   assetCode: string;
   assetName: string;
-  assetType: AssetType;
+  assetType?: AssetType;
   projectId?: string;
   inspectionId?: string;
-  priority: WorkOrderPriority;
-  status: WorkOrderStatus;
-  assignedContractor: string;
+  priority: any;
+  status: any;
+  assignedContractor?: string;
+  contractorId?: string;
   contractorName?: string;
-  assignedTeam: string;
-  assignedDate: string;
-  targetCompletionDate: string;
+  assignedTo?: string;
+  assignedTeam?: string;
+  assignedDate?: string;
+  scheduledStartDate?: string;
+  scheduledEndDate?: string;
+  targetCompletionDate?: string;
   actualCompletionDate?: string;
-  instructions: string;
-  scopeOfWork: string;
+  instructions?: string;
+  scopeOfWork?: string;
   estimatedCostInr: number;
   actualCostInr?: number;
-  beforePhotos: { id: string; url: string; caption: string }[];
-  afterPhotos: { id: string; url: string; caption: string }[];
+  beforePhotos?: any[];
+  afterPhotos?: any[];
   contractorNotes?: string;
   verifiedById?: string;
   verifiedByName?: string;

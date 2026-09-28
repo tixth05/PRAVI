@@ -817,7 +817,7 @@ export default function Project360Page({ params }: { params: Promise<{ id: strin
                                   Reg: <span className="font-mono text-[#182230]">{app.contractorRegistrationNo}</span> &middot; Proposed Duration: <strong>{app.proposedTimelineMonths} Mos</strong>
                                 </div>
                                 <div className="text-xs text-emerald-700 font-bold font-mono mt-1">
-                                  Commercial Bid: {formatCrores(app.commercialBidInr)}
+                                  Commercial Bid: {formatCrores(app.commercialBidInr || app.bidAmountInr || 0)}
                                 </div>
                               </div>
 

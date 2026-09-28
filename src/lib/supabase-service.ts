@@ -176,23 +176,32 @@ function mapDbTender(t: any, applications: any[] = []): Tender {
 }
 
 function mapDbApplication(a: any): TenderApplication {
+  const bidAmt = Number(a.bid_amount_inr) || 0;
   return {
     id: a.id,
+    code: a.code,
     tenderId: a.tender_id,
     tenderCode: a.tender_code || 'TND-2026-SOU-01',
+    tenderTitle: 'EPC Construction of 4-Lane Express Corridor & ROB',
     contractorId: a.contractor_id,
     contractorName: a.contractor_name,
-    contractorEmail: 'rohan.desai@desai-infra.com',
-    bidAmountInr: Number(a.bid_amount_inr) || 0,
+    contractorRegistrationNo: 'GUJ-R&B-CL1-2024',
+    contactPerson: a.contractor_name,
+    contactEmail: 'rohan.desai@desai-infra.com',
+    contactPhone: '+91 98250 88990',
+    commercialBidInr: bidAmt,
+    bidAmountInr: bidAmt,
+    technicalEligibilityCompliant: a.compliance_declared ?? true,
+    proposedTimelineMonths: a.completion_time_months || 22,
+    completionTimeMonths: a.completion_time_months || 22,
+    experienceYears: a.experience_years || 15,
+    proposalSummary: a.proposal_summary || '',
+    complianceDeclared: a.compliance_declared ?? true,
     technicalScore: a.technical_score ? Number(a.technical_score) : undefined,
     financialScore: a.financial_score ? Number(a.financial_score) : undefined,
     compositeScore: a.composite_score ? Number(a.composite_score) : undefined,
     submittedAt: a.submitted_at || a.created_at,
     status: a.status,
-    proposalSummary: a.proposal_summary,
-    experienceYears: a.experience_years,
-    completionTimeMonths: a.completion_time_months,
-    complianceDeclared: a.compliance_declared ?? true,
     documents: a.documents || []
   };
 }
@@ -204,19 +213,27 @@ function mapDbAsset(ast: any): Asset {
     name: ast.name,
     category: 'TRANSPORT',
     type: ast.type,
+    ownerDepartment: ast.department_id as DepartmentCode,
+    ownerDepartmentName: ast.department_name || getDeptName(ast.department_id),
     department: ast.department_id as DepartmentCode,
     departmentName: ast.department_name || getDeptName(ast.department_id),
-    location: ast.location || { corridor: 'SOU Corridor', city: 'Ekta Nagar', state: 'Gujarat', coordinates: [21.838, 73.719] },
+    responsiblePerson: 'Er. Aarav Patel',
+    location: ast.location || { address: 'SOU Express Corridor', city: 'Ekta Nagar', state: 'Gujarat', coordinates: [21.838, 73.719] },
     condition: ast.condition,
     healthScore: ast.health_score || 85,
     criticality: 'CRITICAL',
+    risk: ast.risk || 'LOW',
     riskLevel: ast.risk,
     riskScore: ast.risk_score || 0,
+    status: ast.status || 'OPERATIONAL',
     installationDate: ast.installation_date,
     lastInspectedDate: ast.last_inspected_at ? ast.last_inspected_at.split('T')[0] : ast.installation_date,
     nextInspectionDueDate: ast.next_inspection_due,
+    estimatedCostInr: Number(ast.estimated_value_inr) || 0,
     estimatedValueInr: Number(ast.estimated_value_inr) || 0,
     lifecycleStage: ast.lifecycle_stage,
+    attributes: { type: 'ROAD', data: { lengthKm: 28.4, widthMeters: 14, lanes: 4, surfaceType: 'ASPHALT', trafficImportance: 'HIGH_CORRIDOR' } },
+    documents: [],
     openIssuesCount: ast.open_issues_count || 0,
     pendingWorkOrdersCount: ast.pending_work_orders_count || 0,
     primaryPhoto: ast.primary_photo || '/assets/placeholder-bridge.jpg',
@@ -894,7 +911,7 @@ export class SupabaseService {
       tender_id: tenderId,
       contractor_id: actor.id || 'usr-contractor-1',
       contractor_name: applicationData.contractorName || actor.name,
-      bid_amount_inr: applicationData.bidAmountInr,
+      bid_amount_inr: applicationData.bidAmountInr || applicationData.commercialBidInr || 0,
       technical_score: 88,
       financial_score: 92,
       composite_score: 89.6,
@@ -920,7 +937,7 @@ export class SupabaseService {
       entityType: 'TENDER',
       entityId: tenderId,
       entityName: tender.title,
-      details: `${row.contractor_name} submitted formal bid of ₹${(row.bid_amount_inr / 10000000).toFixed(2)} Cr for tender ${tender.code}`
+      details: `${row.contractor_name} submitted formal bid of ₹${((row.bid_amount_inr || 0) / 10000000).toFixed(2)} Cr for tender ${tender.code}`
     });
 
     await this.createNotification({
@@ -1234,7 +1251,7 @@ export class SupabaseService {
       actorName: actor.name,
       actorRole: actor.role,
       action: 'WORK_ORDER_ISSUED',
-      entityType: 'MAINTENANCE',
+      entityType: 'WORK_ORDER',
       entityId: id,
       entityName: row.title,
       details: `Work Order ${code} issued to ${row.contractor_name} (₹${(row.estimated_cost_inr / 100000).toFixed(2)} Lakhs)`
@@ -1267,7 +1284,7 @@ export class SupabaseService {
       actorName: actor.name,
       actorRole: actor.role,
       action: 'WORK_ORDER_COMPLETED',
-      entityType: 'MAINTENANCE',
+      entityType: 'WORK_ORDER',
       entityId: id,
       entityName: updated.title,
       details: `Contractor ${actor.name} marked work order completed. Rectification photos submitted.`
@@ -1309,7 +1326,7 @@ export class SupabaseService {
       actorName: actor.name,
       actorRole: actor.role,
       action: 'WORK_ORDER_VERIFIED',
-      entityType: 'MAINTENANCE',
+      entityType: 'WORK_ORDER',
       entityId: id,
       entityName: updated.title,
       details: `Field Engineer ${actor.name} verified rectification quality and closed work order.`
